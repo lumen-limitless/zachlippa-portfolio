@@ -11,7 +11,7 @@ export const DATA = {
     "AI Solutions Architect building production agents, ERP integrations, and the cloud they run on",
   summary:
     "I design and build production AI and automation systems that run unattended against real systems of record. I started in IT support, moved into full-stack development, and now work as an AI engineer and solutions architect: scoping the business case, designing the system, and shipping it.\n\nOver the past two years at IZZO Golf I have designed and shipped an AI agent handling front-line customer support, an invoice pipeline that reads vendor PDFs with an LLM and three-way matches them against the ERP, and a REST and MCP bridge that is now the single validation, write-safety, and audit chokepoint for every agent and workflow touching that ERP. I also own the infrastructure they run on: a dual-cloud environment across Azure and AWS, and a full endpoint fleet migration from on-premises Active Directory to Entra ID.\n\nMost of what makes these systems work is unglamorous: idempotency, validation gates, audit trails, and knowing when a deterministic workflow is a better answer than an agent. In my experience, AI projects fail on operational discipline well before model quality becomes the limiting factor.\n\nOutside of work I enjoy hiking, the gym, traveling, and time with family.",
-  avatarUrl: "/me.webp",
+  avatarUrl: "/avatar.webp",
   skills: [
     "AI Agents",
     "MCP",
