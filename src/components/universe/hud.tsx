@@ -204,15 +204,6 @@ export function TopBar({
         >
           <SoundBars muted={muted} />
         </button>
-        <Link
-          className={cn(
-            glass,
-            "hidden h-9 items-center rounded-full px-3 font-mono text-[10px] text-white/70 uppercase tracking-wider hover:border-white/40 hover:text-white sm:flex"
-          )}
-          href="/classic"
-        >
-          Classic
-        </Link>
       </div>
     </header>
   );
@@ -306,6 +297,12 @@ export function NavRail({ bodies, focusId, onSelect, onStep }: NavRailProps) {
           <ChevronRight className="size-4" />
         </button>
       </div>
+      <Link
+        className="pointer-events-auto self-end px-1 font-mono text-[9px] text-white/35 uppercase tracking-[0.2em] transition-colors hover:text-white/80 lg:absolute lg:right-6 lg:bottom-6"
+        href="/classic"
+      >
+        Classic view
+      </Link>
     </nav>
   );
 }
