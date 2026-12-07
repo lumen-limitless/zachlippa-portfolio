@@ -7,6 +7,7 @@ export const DATA = {
   url: "https://zachlippa.dev",
   location: "Rochester, NY",
   locationLink: "https://www.google.com/maps/place/rochesterny",
+  title: "AI Solutions Architect",
   description:
     "AI Solutions Architect building production agents, ERP integrations, and the cloud they run on",
   summary:
