@@ -154,8 +154,8 @@ export function TopBar({
         <p className="font-bold text-sm text-white uppercase tracking-[0.3em]">
           {DATA.name}
         </p>
-        <p className="mt-0.5 hidden font-mono text-[10px] text-white/50 uppercase tracking-[0.2em] sm:block sm:max-w-xs lg:max-w-md">
-          {DATA.description}
+        <p className="mt-0.5 font-mono text-[10px] text-white/50 uppercase tracking-[0.2em]">
+          {DATA.title}
         </p>
       </div>
       <div className="pointer-events-auto flex items-center gap-2">
