@@ -1,15 +1,7 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Orbit,
-  Pause,
-  Play,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
-import { motion } from "motion/react";
+import { ChevronLeft, ChevronRight, Orbit, Pause, Play } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DATA } from "@/data/resume";
@@ -45,6 +37,48 @@ function IconButton({ label, active, onClick, children }: IconButtonProps) {
     >
       {children}
     </button>
+  );
+}
+
+const SOUND_BARS = [
+  { id: "low", heights: [0.35, 1, 0.5, 0.8, 0.35], seconds: 1.1 },
+  { id: "low-mid", heights: [0.9, 0.4, 1, 0.55, 0.9], seconds: 0.9 },
+  { id: "high-mid", heights: [0.5, 0.85, 0.3, 1, 0.5], seconds: 1.3 },
+  { id: "high", heights: [0.75, 0.45, 0.95, 0.4, 0.75], seconds: 1 },
+] as const;
+const MUTED_BAR_HEIGHT = 0.14;
+const STILL_BAR_HEIGHT = 0.7;
+
+/** Equalizer bars that dance while sound is on and collapse flat when muted. */
+function SoundBars({ muted }: { muted: boolean }) {
+  const reduceMotion = useReducedMotion();
+  return (
+    <span aria-hidden="true" className="flex h-3.5 items-center gap-[3px]">
+      {SOUND_BARS.map((bar) => {
+        if (muted || reduceMotion) {
+          return (
+            <motion.span
+              animate={{ scaleY: muted ? MUTED_BAR_HEIGHT : STILL_BAR_HEIGHT }}
+              className="h-full w-0.5 rounded-full bg-current"
+              key={bar.id}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            />
+          );
+        }
+        return (
+          <motion.span
+            animate={{ scaleY: [...bar.heights] }}
+            className="h-full w-0.5 rounded-full bg-current"
+            key={bar.id}
+            transition={{
+              duration: bar.seconds,
+              ease: "easeInOut",
+              repeat: Number.POSITIVE_INFINITY,
+            }}
+          />
+        );
+      })}
+    </span>
   );
 }
 
@@ -158,22 +192,17 @@ export function TopBar({
           <Orbit className="size-4" />
         </IconButton>
         <button
+          aria-label={muted ? "Turn sound on" : "Mute sound"}
           aria-pressed={muted}
           className={cn(
             glass,
-            "flex h-9 items-center gap-2 rounded-full px-3 font-mono text-[10px] text-white/70 uppercase tracking-wider hover:border-white/40 hover:text-white",
-            muted && "border-white/50 text-white"
+            "flex size-9 items-center justify-center rounded-full text-white/70 hover:border-white/40 hover:text-white"
           )}
           onClick={onToggleMute}
-          title={muted ? "Turn sound on" : "Mute sound"}
+          title={muted ? "Turn sound on (M)" : "Mute sound (M)"}
           type="button"
         >
-          {muted ? (
-            <VolumeX aria-hidden="true" className="size-4" />
-          ) : (
-            <Volume2 aria-hidden="true" className="size-4" />
-          )}
-          {muted ? "Muted" : "Mute"}
+          <SoundBars muted={muted} />
         </button>
         <Link
           className={cn(
