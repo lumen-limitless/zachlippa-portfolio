@@ -1,14 +1,7 @@
 "use client";
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Orbit,
-  Pause,
-  Play,
-  Volume2,
-  VolumeX,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Orbit, Pause, Play } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { DATA } from "@/data/resume";
@@ -47,48 +40,87 @@ function IconButton({ label, active, onClick, children }: IconButtonProps) {
   );
 }
 
-type IntroGateProps = {
-  ready: boolean;
-  onEnter: (withSound: boolean) => void;
-};
+const SOUND_BARS = [
+  { id: "low", heights: [0.35, 1, 0.5, 0.8, 0.35], seconds: 1.1 },
+  { id: "low-mid", heights: [0.9, 0.4, 1, 0.55, 0.9], seconds: 0.9 },
+  { id: "high-mid", heights: [0.5, 0.85, 0.3, 1, 0.5], seconds: 1.3 },
+  { id: "high", heights: [0.75, 0.45, 0.95, 0.4, 0.75], seconds: 1 },
+] as const;
+const MUTED_BAR_HEIGHT = 0.14;
+const STILL_BAR_HEIGHT = 0.7;
 
-export function IntroGate({ ready, onEnter }: IntroGateProps) {
+/** Equalizer bars that dance while sound is on and collapse flat when muted. */
+function SoundBars({ muted }: { muted: boolean }) {
+  const reduceMotion = useReducedMotion();
   return (
-    <div className="absolute inset-0 z-40 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,rgba(2,2,7,0.35),rgba(2,2,7,0.9))] px-6 text-center">
-      <p className="font-mono text-[10px] text-white/50 uppercase tracking-[0.5em]">
-        An interactive portfolio
-      </p>
-      <p className="mt-4 font-bold text-5xl text-white tracking-tighter sm:text-7xl">
+    <span aria-hidden="true" className="flex h-3.5 items-center gap-[3px]">
+      {SOUND_BARS.map((bar) => {
+        if (muted || reduceMotion) {
+          return (
+            <motion.span
+              animate={{ scaleY: muted ? MUTED_BAR_HEIGHT : STILL_BAR_HEIGHT }}
+              className="h-full w-0.5 rounded-full bg-current"
+              key={bar.id}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            />
+          );
+        }
+        return (
+          <motion.span
+            animate={{ scaleY: [...bar.heights] }}
+            className="h-full w-0.5 rounded-full bg-current"
+            key={bar.id}
+            transition={{
+              duration: bar.seconds,
+              ease: "easeInOut",
+              repeat: Number.POSITIVE_INFINITY,
+            }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+const LOADING_CEILING = 0.9;
+const LOADING_CREEP_SECONDS = 8;
+const LOADING_FINISH_SECONDS = 0.35;
+
+/**
+ * Shown while the scene chunk downloads and the GPU compiles shaders. Nothing
+ * here reports real progress, so the bar creeps toward a ceiling and only
+ * completes once the canvas exists.
+ */
+export function LoadingVeil({ ready }: { ready: boolean }) {
+  return (
+    <div
+      aria-busy={!ready}
+      className="absolute inset-0 flex flex-col items-center justify-center bg-[radial-gradient(ellipse_at_center,rgba(2,2,7,0.55),rgba(2,2,7,0.96))] px-6 text-center"
+    >
+      <p className="font-bold text-sm text-white uppercase tracking-[0.3em]">
         {DATA.name}
       </p>
-      <p className="mt-3 max-w-md text-sm text-white/65 sm:text-base">
-        {DATA.description}. Every world in this system is a chapter of the work.
-      </p>
-      <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row">
-        <button
-          className="flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-black text-sm transition-transform hover:scale-105 disabled:opacity-50"
-          disabled={!ready}
-          onClick={() => onEnter(true)}
-          type="button"
-        >
-          <Volume2 className="size-4" />
-          {ready ? "Enter with sound" : "Charting the system"}
-        </button>
-        <button
-          className={cn(
-            glass,
-            "flex items-center gap-2 rounded-full px-6 py-3 text-sm text-white/80 hover:border-white/40 hover:text-white disabled:opacity-50"
-          )}
-          disabled={!ready}
-          onClick={() => onEnter(false)}
-          type="button"
-        >
-          <VolumeX className="size-4" />
-          Enter silently
-        </button>
+      <div
+        aria-label="Loading the portfolio"
+        className="mt-6 h-px w-56 overflow-hidden bg-white/15 sm:w-72"
+        role="progressbar"
+      >
+        <motion.div
+          animate={{ scaleX: ready ? 1 : LOADING_CEILING }}
+          className="h-full origin-left bg-white"
+          initial={{ scaleX: 0 }}
+          transition={
+            ready
+              ? { duration: LOADING_FINISH_SECONDS, ease: "easeOut" }
+              : { duration: LOADING_CREEP_SECONDS, ease: [0.1, 0.7, 0.2, 1] }
+          }
+        />
       </div>
+      <p className="mt-4 font-mono text-[10px] text-white/50 uppercase tracking-[0.4em]">
+        Charting the system
+      </p>
       <Link
-        className="mt-6 text-white/50 text-xs underline underline-offset-4 hover:text-white"
+        className="mt-8 text-white/40 text-xs underline underline-offset-4 hover:text-white"
         href="/classic"
       >
         Prefer a simple page? Open the classic view
@@ -159,25 +191,19 @@ export function TopBar({
         >
           <Orbit className="size-4" />
         </IconButton>
-        <IconButton
-          label={muted ? "Turn sound on" : "Turn sound off"}
-          onClick={onToggleMute}
-        >
-          {muted ? (
-            <VolumeX className="size-4" />
-          ) : (
-            <Volume2 className="size-4" />
-          )}
-        </IconButton>
-        <Link
+        <button
+          aria-label={muted ? "Turn sound on" : "Mute sound"}
+          aria-pressed={muted}
           className={cn(
             glass,
-            "hidden h-9 items-center rounded-full px-3 font-mono text-[10px] text-white/70 uppercase tracking-wider hover:border-white/40 hover:text-white sm:flex"
+            "flex size-9 items-center justify-center rounded-full text-white/70 hover:border-white/40 hover:text-white"
           )}
-          href="/classic"
+          onClick={onToggleMute}
+          title={muted ? "Turn sound on (M)" : "Mute sound (M)"}
+          type="button"
         >
-          Classic
-        </Link>
+          <SoundBars muted={muted} />
+        </button>
       </div>
     </header>
   );
@@ -214,7 +240,7 @@ export function NavRail({ bodies, focusId, onSelect, onStep }: NavRailProps) {
         >
           <ChevronLeft className="size-4" />
         </button>
-        <ul className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+        <ul className="scrollbar-none flex items-center gap-1 overflow-x-auto">
           <li>
             <button
               aria-current={focusId === null}
@@ -271,6 +297,12 @@ export function NavRail({ bodies, focusId, onSelect, onStep }: NavRailProps) {
           <ChevronRight className="size-4" />
         </button>
       </div>
+      <Link
+        className="pointer-events-auto self-end px-1 font-mono text-[9px] text-white/35 uppercase tracking-[0.2em] transition-colors hover:text-white/80 lg:absolute lg:right-6 lg:bottom-6"
+        href="/classic"
+      >
+        Classic view
+      </Link>
     </nav>
   );
 }

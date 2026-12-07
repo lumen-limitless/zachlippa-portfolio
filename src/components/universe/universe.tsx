@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type BodyId, buildBodies, type PostSummary } from "@/data/universe";
 import { soundscape } from "@/lib/soundscape";
-import { IntroGate, NavRail, TopBar } from "./hud";
+import { LoadingVeil, NavRail, TopBar } from "./hud";
 import { InfoPanel } from "./info-panel";
 import { runtime } from "./runtime";
 
@@ -14,6 +14,9 @@ const Scene = dynamic(() => import("./scene"), { ssr: false });
 
 const TOUR_INTERVAL_MS = 11_000;
 const DIGIT_KEYS = "123456789";
+/** Lets the loading bar visibly complete before the veil lifts. */
+const REVEAL_DELAY_MS = 450;
+const GESTURE_EVENTS = ["pointerup", "keydown"] as const;
 
 const supportsWebGL = (): boolean => {
   try {
@@ -111,17 +114,38 @@ export function Universe({ posts }: { posts: readonly PostSummary[] }) {
     });
   }, [bodies]);
 
-  const enter = useCallback(
-    (withSound: boolean) => {
-      if (withSound) {
-        soundscape.start(bodies);
-        soundscape.travel();
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+    const timer = setTimeout(() => setEntered(true), REVEAL_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
+  // Sound is on by default, but browsers only allow audio after the visitor
+  // interacts with the page, so the soundscape starts on the first gesture.
+  useEffect(() => {
+    const cleanup = () => {
+      for (const type of GESTURE_EVENTS) {
+        window.removeEventListener(type, onGesture, true);
       }
-      setMuted(!withSound);
-      setEntered(true);
-    },
-    [bodies]
-  );
+    };
+    const onGesture = () => {
+      if (navigator.userActivation?.hasBeenActive === false) {
+        return;
+      }
+      soundscape.start(bodies);
+      cleanup();
+    };
+    if (navigator.userActivation?.hasBeenActive) {
+      soundscape.start(bodies);
+      return;
+    }
+    for (const type of GESTURE_EVENTS) {
+      window.addEventListener(type, onGesture, true);
+    }
+    return cleanup;
+  }, [bodies]);
 
   useEffect(() => {
     if (!(touring && entered)) {
@@ -188,10 +212,10 @@ export function Universe({ posts }: { posts: readonly PostSummary[] }) {
             className="absolute inset-0 z-40"
             exit={{ opacity: 0 }}
             initial={{ opacity: 1 }}
-            key="intro"
-            transition={{ duration: 1.2 }}
+            key="loading"
+            transition={{ duration: 0.9 }}
           >
-            <IntroGate onEnter={enter} ready={ready} />
+            <LoadingVeil ready={ready} />
           </motion.div>
         )}
       </AnimatePresence>
